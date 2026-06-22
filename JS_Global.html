@@ -1,0 +1,94 @@
+<script>
+/**
+ * MÒDUL GLOBAL: NAVEGACIÓ I CORE DE L'APLICACIÓ
+ */
+let indexActual = 0;
+let indexEdicioGlobal = -1;
+
+// Protecció inicial de dades
+if (typeof arbreTemes === 'undefined') { window.arbreTemes = { "General": ["General"] }; }
+
+function render() {
+  const container = document.getElementById('render-container');
+  if (!curs || curs.length === 0 || !curs[indexActual]) {
+    container.innerHTML = "<div class='main-wrapper'><h1>Benvingut/da</h1><p class='text-p'>No hi ha diapositives creades. Obre el Gestor per afegir mòduls.</p></div>";
+    return;
+  }
+
+  const d = curs[indexActual];
+  document.getElementById('counter').innerText = `${indexActual + 1}/${curs.length}`;
+  document.getElementById('btn-prev').disabled = (indexActual === 0);
+  document.getElementById('btn-next').style.visibility = (d.tipo === "quiz") ? "hidden" : "visible";
+
+  // Estructura superior de branques (Tema > Subtema)
+  let headerJerarquia = "";
+  if (d.tema) {
+    headerJerarquia = `<div class="breadcrumbs-nav">${d.tema} ${d.subtema ? `➔ <i>${d.subtema}</i>` : ''}</div>`;
+  }
+
+  // Bifurcació de renderització segons tipus cap als mòduls corresponents
+  if (d.tipo === "teoria") {
+    container.innerHTML = renderMòdulTeoria(d, headerJerarquia);
+  } else if (d.tipo === "quiz") {
+    container.innerHTML = renderMòdulQuiz(d, headerJerarquia);
+  }
+}
+
+function navegar(pas) {
+  if (indexActual + pas >= 0 && indexActual + pas < curs.length) {
+    indexActual += pas;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function irInicio() { indexActual = 0; render(); }
+
+function obrirPanellControl() {
+  document.getElementById('editor-modal').style.display = "flex";
+  canviarSubTab('llista');
+}
+
+function tancarEditor() { document.getElementById('editor-modal').style.display = "none"; }
+
+function canviarSubTab(pestanya) {
+  document.getElementById('tab-llista').classList.remove('active');
+  document.getElementById('tab-formulari').classList.remove('active');
+  document.getElementById('vista-llista-pantalles').style.display = "none";
+  document.getElementById('vista-formulari-pantalla').style.display = "none";
+
+  if (pestanya === 'llista') {
+    document.getElementById('tab-llista').classList.add('active');
+    document.getElementById('vista-llista-pantalles').style.display = "block";
+    pintarLlistatInteractiu();
+  } else {
+    document.getElementById('tab-formulari').classList.add('active');
+    document.getElementById('vista-formulari-pantalla').style.display = "block";
+  }
+}
+
+function alternarCampsFormulari() {
+  const tipus = document.getElementById('edit-tipo').value;
+  document.getElementById('camps-teoria-grup').style.display = (tipus === 'teoria') ? "block" : "none";
+  document.getElementById('camps-quiz-grup').style.display = (tipus === 'quiz') ? "block" : "none";
+}
+
+function sincronitzarAmbDrive() {
+  const contenidor = document.getElementById('llistat-interactiu-contenidor');
+  if(contenidor) contenidor.innerHTML = "<p style='text-align:center; padding:20px; color:#3498db; font-weight:bold;'>🔄 Guardant canvis a Google Drive...</p>";
+  
+  google.script.run
+    .withSuccessHandler(function() {
+      if(document.getElementById('editor-modal').style.display !== "none") {
+        canviarSubTab('llista');
+      }
+      render();
+    })
+    .desarCursAutomaticament(curs, arbreTemes);
+}
+
+window.onload = function() {
+  inicialitzarDesplegablesTemes("", "");
+  render();
+};
+</script>

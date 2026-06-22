@@ -1,0 +1,84 @@
+<script>
+/**
+ * MÒDUL DE QUIZ: EXECUCIÓ DE TESTS EXTREMS I RECOLLIDA DE FORMULARI
+ */
+let preguntesQuizActives = [];
+let indexPreguntaQuizActual = 0;
+let estadistiquesQuizCorrent = { intents: 0, errors: 0, titolQuiz: "", totals: 0 };
+
+function netejarEstatQuizSessio() { preguntesQuizActives = []; }
+
+function renderMòdulQuiz(d, headerJerarquia) {
+  if (preguntesQuizActives.length === 0) {
+    let bancPreguntesOriginal = d.preguntes && Array.isArray(d.preguntes) ? [...d.preguntes] : [];
+    
+    estadistiquesQuizCorrent = { intents: 1, errors: 0, titolQuiz: d.titol, totals: bancPreguntesOriginal.length };
+    preguntesQuizActives = bancPreguntesOriginal;
+    indexPreguntaQuizActual = 0;
+
+    if (d.configuracio && d.configuracio.aleatori) {
+      preguntesQuizActives.sort(() => Math.random() - 0.5);
+    }
+  }
+
+  const preguntaObjecte = preguntesQuizActives[indexPreguntaQuizActual];
+  if (!preguntaObjecte) {
+    return `<div class="main-wrapper"><h1>${d.titol}</h1><p class='text-p'>El qüestionari no té preguntes definides.</p></div>`;
+  }
+
+  const indexCorrecteSegur = preguntaObjecte.correcta === -1 ? 0 : preguntaObjecte.correcta;
+
+  return `
+    <div class="main-wrapper">
+      ${headerJerarquia}
+      <div class="quiz-box-card">
+        <span class="quiz-progres-badge">Pregunta ${indexPreguntaQuizActual + 1} de ${preguntesQuizActives.length}</span>
+        <h1>${d.titol}</h1>
+        <p class="text-p" style="font-weight:600; margin-top:15px;">${preguntaObjecte.pregunta}</p>
+        <div class="quiz-container">
+          ${preguntaObjecte.opcions.map((opt, i) => `
+            <button class="quiz-option" onclick="validarRespostaQuiz(${i}, ${indexCorrecteSegur})">${opt}</button>
+          `).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+function validarRespostaQuiz(indexTriat, indexCorrecte) {
+  const d = curs[indexActual];
+  if (indexTriat === indexCorrecte) {
+    if (indexPreguntaQuizActual + 1 < preguntesQuizActives.length) {
+      indexPreguntaQuizActual++;
+      render();
+    } else {
+      alert("🎉 Enhorabona! Has superat totes les preguntes d'aquest bloc.");
+      google.script.run.registrarNotesEstudiant(estadistiquesQuizCorrent);
+      preguntesQuizActives = []; 
+      navegar(1);
+    }
+  } else {
+    estadistiquesQuizCorrent.errors++;
+    const haDeReiniciar = (d.configuracio && d.configuracio.reiniciar_si_falla !== undefined) ? d.configuracio.reiniciar_si_falla : true;
+    
+    if (haDeReiniciar) {
+      alert("❌ Resposta incorrecta. Aquest test requereix el 100% d'encerts consecutius. El qüestionari torna a començar!");
+      indexPreguntaQuizActual = 0;
+      estadistiquesQuizCorrent.intents++;
+      preguntesQuizActives.sort(() => Math.random() - 0.5);
+      render();
+    } else {
+      alert("❌ Resposta incorrecta. Revisa el contingut i torna-ho a provar.");
+    }
+  }
+}
+
+function recollirCampsQuizEditor(objecteDiapositiva) {
+  const preguntesParsed = JSON.parse(document.getElementById('edit-preguntes-json').value);
+  objecteDiapositiva["configuracio"] = {
+    "reiniciar_si_falla": document.getElementById('edit-chk-reiniciar').checked,
+    "aleatori": document.getElementById('edit-chk-aleatori').checked
+  };
+  objecteDiapositiva["preguntes"] = preguntesParsed;
+  return objecteDiapositiva;
+}
+</script>

@@ -1,0 +1,47 @@
+<script>
+/**
+ * MÒDUL DE TEORIA: RENDER DE L'ALUMNE I RECOLLIDA DE CAMPS
+ */
+function renderMòdulTeoria(d, headerJerarquia) {
+  if (typeof window.netejarEstatQuizSessio === "function") {
+    window.netejarEstatQuizSessio();
+  }
+
+  const llistaImatges = d.imatges && Array.isArray(d.imatges) ? d.imatges : [];
+  const imatgesHtml = llistaImatges.map(img => `
+    <div class="visual-card">
+      <img src="https://drive.google.com/thumbnail?id=${img.id}&sz=w600" alt="Imatge Didàctica">
+      ${img.peu ? `<p><i>${img.peu}</i></p>` : ''}
+    </div>
+  `).join('');
+
+  let classeContenidor = "images-row";
+  if (d.disseny === "quadricula-4") classeContenidor = "grid-4";
+  if (d.disseny === "columna-unica") classeContenidor = "column-layout";
+
+  return `
+    <div class="main-wrapper">
+      ${headerJerarquia}
+      <div class="content-section">
+        <h1>${d.titol}</h1>
+        <div class="text-p">${d.text}</div>
+      </div>
+      ${llistaImatges.length > 0 ? `<div class="${classeContenidor}">${imatgesHtml}</div>` : ''}
+    </div>`;
+}
+
+function recollirCampsTeoriaEditor(objecteDiapositiva) {
+  const llistaNetaImatges = [];
+  for (let i = 1; i <= 6; i++) {
+    const idVal = document.getElementById(`img-id-${i}`).value.trim();
+    const peuVal = document.getElementById(`img-peu-${i}`).value.trim();
+    if (idVal !== "") {
+      llistaNetaImatges.push({ "id": idVal, "peu": peuVal });
+    }
+  }
+  objecteDiapositiva.text = document.getElementById('edit-text').value;
+  objecteDiapositiva.disseny = document.getElementById('edit-disseny').value;
+  objecteDiapositiva.imatges = llistaNetaImatges;
+  return objecteDiapositiva;
+}
+</script>

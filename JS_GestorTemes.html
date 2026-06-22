@@ -1,0 +1,214 @@
+<script>
+/**
+ * MÒDUL DE GESTIÓ JERÀRQUICA: ENLLÀS DE DESPLEGABLES, CREACIÓ I ELIMINACIÓ SENSE ERRORS
+ */
+function inicialitzarDesplegablesTemes(temaSeleccionat, subtemaSeleccionat) {
+  const elTema = document.getElementById('edit-tema-select');
+  elTema.innerHTML = "";
+  
+  if(Object.keys(arbreTemes).length === 0) {
+    arbreTemes["General"] = ["General"];
+  }
+
+  Object.keys(arbreTemes).forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t; opt.innerText = t;
+    if(t === temaSeleccionat) opt.selected = true;
+    elTema.appendChild(opt);
+  });
+
+  actualitzarDesplegableSubtemes(subtemaSeleccionat);
+}
+
+function actualitzarDesplegableSubtemes(subtemaSeleccionat) {
+  const temaTriat = document.getElementById('edit-tema-select').value;
+  const elSubtema = document.getElementById('edit-subtema-select');
+  elSubtema.innerHTML = "";
+
+  if(!temaTriat) return;
+
+  const llistaSub = arbreTemes[temaTriat] || ["General"];
+  llistaSub.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s; opt.innerText = s;
+    if(s === subtemaSeleccionat) opt.selected = true;
+    elSubtema.appendChild(opt);
+  });
+}
+
+function crearNouTemaGeneric() {
+  const nouTemaNom = prompt("Escriu el nom del nou TEMA principal:");
+  if (nouTemaNom && nouTemaNom.trim() !== "") {
+    const net = nouTemaNom.trim();
+    if (!arbreTemes[net]) {
+      arbreTemes[net] = ["General"];
+      inicialitzarDesplegablesTemes(net, "General");
+    }
+  }
+}
+
+function crearNouSubtemaGeneric() {
+  const temaTriat = document.getElementById('edit-tema-select').value;
+  if(!temaTriat) return;
+  const nouSubNom = prompt(`Escriu el nou subtema per a: "${temaTriat}":`);
+  if (nouSubNom && nouSubNom.trim() !== "") {
+    const net = nouSubNom.trim();
+    if (!arbreTemes[temaTriat].includes(net)) {
+      arbreTemes[temaTriat].push(net);
+      actualitzarDesplegableSubtemes(net);
+    }
+  }
+}
+
+function eliminarTemaActual() {
+  const temaTriat = document.getElementById('edit-tema-select').value;
+  if (!temaTriat) return;
+  
+  if (confirm(`⚠️ Segur que vols eliminar el tema "${temaTriat}" i tots els seus subtemes?\n(Això no esborrarà les pantalles creades, però es quedaran sense categoria)`)) {
+    delete arbreTemes[temaTriat];
+    inicialitzarDesplegablesTemes("", "");
+    sincronitzarAmbDrive();
+  }
+}
+
+function eliminarSubtemaActual() {
+  const temaTriat = document.getElementById('edit-tema-select').value;
+  const subtemaTriat = document.getElementById('edit-subtema-select').value;
+  if (!temaTriat || !subtemaTriat) return;
+
+  if (confirm(`Segur que vols eliminar el subtema "${subtemaTriat}"?`)) {
+    arbreTemes[temaTriat] = arbreTemes[temaTriat].filter(s => s !== subtemaTriat);
+    if(arbreTemes[temaTriat].length === 0) arbreTemes[temaTriat] = ["General"];
+    actualitzarDesplegableSubtemes("");
+    sincronitzarAmbDrive();
+  }
+}
+
+/***************************************************
+ * LÒGICA ORDENACIÓ I DESAT DE DIAPOSITIVES
+ ***************************************************/
+function pintarLlistatInteractiu() {
+  const contenidor = document.getElementById('llistat-interactiu-contenidor');
+  contenidor.innerHTML = "";
+  
+  curs.forEach((pantalla, i) => {
+    const txtJerarquia = pantalla.tema ? `${pantalla.tema} ➔ ${pantalla.subtema || 'General'}` : 'Sense vincular';
+    contenidor.innerHTML += `
+      <div class="row-diapositiva-gestor">
+        <div class="info-pila">
+          <div>
+            <span class="badge-tipo ${pantalla.tipo}">${pantalla.tipo}</span>
+            <small style="color:#7f8c8d; margin-left:10px;">${txtJerarquia}</small>
+          </div>
+          <span class="titol-pila" style="margin-top:4px; display:inline-block;">${i + 1}. ${pantalla.titol || '(Sense Títol)'}</span>
+        </div>
+        <div class="accions-pila">
+          <button class="btn-pila-nav" onclick="moureDiapositiva(${i}, -1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+          <button class="btn-pila-nav" onclick="moureDiapositiva(${i}, 1)" ${i === curs.length - 1 ? 'disabled' : ''}>▼</button>
+          <button class="btn-pila-nav" style="background:#fff8db;" onclick="carregarPerAEditar(${i})">✏️ Editar</button>
+          <button class="btn-pila-nav" style="background:#e8f4fd;" onclick="copiarDiapositiva(${i})">📋 Copiar</button>
+          <button class="btn-pila-del" onclick="eliminarDiapositiva(${i})">🗑️</button>
+        </div>
+      </div>`;
+  });
+}
+
+function carregarPerAEditar(index) {
+  indexEdicioGlobal = index;
+  const d = curs[index];
+  
+  document.getElementById('edit-tipo').value = d.tipo;
+  document.getElementById('edit-titol').value = d.titol || "";
+  
+  inicialitzarDesplegablesTemes(d.tema, d.subtema);
+  alternarCampsFormulari();
+
+  if (d.tipo === 'teoria') {
+    document.getElementById('edit-text').value = d.text || "";
+    for (let i = 1; i <= 6; i++) {
+      const imgObj = d.imatges && d.imatges[i-1] ? d.imatges[i-1] : { id: "", peu: "" };
+      document.getElementById(`img-id-${i}`).value = imgObj.id || "";
+      document.getElementById(`img-peu-${i}`).value = imgObj.peu || "";
+    }
+  } else {
+    document.getElementById('edit-chk-reiniciar').checked = d.configuracio ? d.configuracio.reiniciar_si_falla : true;
+    document.getElementById('edit-chk-aleatori').checked = d.configuracio ? d.configuracio.aleatori : true;
+    document.getElementById('edit-preguntes-json').value = JSON.stringify(d.preguntes || [], null, 2);
+  }
+
+  document.getElementById('titol-accio-formulari').innerText = `📝 Modificar Diapositiva Nº ${index + 1}`;
+  canviarSubTab('formulari');
+}
+
+function netejarFormulariPerNou() {
+  indexEdicioGlobal = -1;
+  document.getElementById('edit-titol').value = "";
+  document.getElementById('edit-text').value = "";
+  document.getElementById('edit-preguntes-json').value = "[\n  {\n    \"pregunta\": \"Pregunta de mostra?\",\n    \"opcions\": [\"Opció A\", \"Opció B\"],\n    \"correcta\": 0\n  }\n]";
+  inicialitzarDesplegablesTemes("", "");
+  for(let i=1; i<=6; i++) {
+    document.getElementById(`img-id-${i}`).value = "";
+    document.getElementById(`img-peu-${i}`).value = "";
+  }
+  document.getElementById('titol-accio-formulari').innerText = "➕ Afegir Nova Pantalla";
+}
+
+function guardarPantallaAutomatica() {
+  const tipo = document.getElementById('edit-tipo').value;
+  const titol = document.getElementById('edit-titol').value.trim();
+  if (!titol) { alert("El títol és obligatori."); return; }
+
+  let objecteDiapositiva = {
+    "tipo": tipo,
+    "tema": document.getElementById('edit-tema-select').value,
+    "subtema": document.getElementById('edit-subtema-select').value,
+    "titol": titol
+  };
+
+  if (tipo === 'teoria') {
+    objecteDiapositiva = recollirCampsTeoriaEditor(objecteDiapositiva);
+  } else {
+    try {
+      objecteDiapositiva = recollirCampsQuizEditor(objecteDiapositiva);
+    } catch(err) {
+      alert("❌ El format de les preguntes no és un JSON correcte.");
+      return;
+    }
+  }
+
+  if (indexEdicioGlobal === -1) {
+    curs.push(objecteDiapositiva);
+    indexActual = curs.length - 1;
+  } else {
+    curs[indexEdicioGlobal] = objecteDiapositiva;
+    indexActual = indexEdicioGlobal;
+  }
+
+  sincronitzarAmbDrive();
+}
+
+function moureDiapositiva(index, direccio) {
+  const nouIndex = index + direccio;
+  if (nouIndex >= 0 && nouIndex < curs.length) {
+    const element = curs.splice(index, 1)[0];
+    curs.splice(nouIndex, 0, element);
+    indexActual = (indexActual === index) ? nouIndex : ((indexActual === nouIndex) ? index : indexActual);
+    sincronitzarAmbDrive();
+  }
+}
+
+function copiarDiapositiva(index) {
+  const copia = JSON.parse(JSON.stringify(curs[index]));
+  copia.titol = "[CÒPIA] " + copia.titol;
+  curs.splice(index + 1, 0, copia);
+  sincronitzarAmbDrive();
+}
+
+function eliminarDiapositiva(index) {
+  if (confirm("Vols eliminar definitivament aquesta diapositiva?")) {
+    curs.splice(index, 1);
+    if (indexActual >= curs.length && indexActual > 0) indexActual = curs.length - 1;
+    sincronitzarAmbDrive();
+  }
+}
+</script>

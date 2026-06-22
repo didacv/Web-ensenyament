@@ -1,0 +1,121 @@
+<style>
+  :root { 
+    --bg-main: #f5f7fa; 
+    --primary: #1a2a6c; 
+    --accent: #3498db; 
+    --text: #2c3e50; 
+    --glass: rgba(255, 255, 255, 0.95); 
+    --border: #dcdde1; 
+  }
+
+  body { 
+    margin: 0; padding: 0; 
+    font-family: 'Segoe UI', system-ui, sans-serif; 
+    background: var(--bg-main); 
+    color: var(--text); 
+    overflow-x: hidden;
+  }
+  
+  .top-bar { 
+    display: flex; justify-content: space-between; align-items: center; 
+    padding: 10px 40px; background: white; 
+    border-bottom: 1px solid var(--border); 
+    font-size: 14px; color: #7f8c8d; 
+    position: sticky; top: 0; z-index: 1100; 
+  }
+  .top-bar .subject { font-weight: 600; color: var(--primary); }
+
+  .main-wrapper { 
+    display: flex; flex-direction: column; 
+    width: 100%; max-width: 1200px; 
+    margin: 0 auto; padding: 40px; gap: 20px; 
+    box-sizing: border-box; 
+    min-height: calc(100vh - 60px);
+    animation: fadeIn 0.4s ease;
+  }
+  
+  h1 { font-size: 28px; color: var(--primary); margin: 0 0 10px 0; }
+  .text-p { font-size: 18px; line-height: 1.6; margin-bottom: 10px; text-align: justify; }
+
+  /* FIL D'ARIADNA JERÀRQUIC SUPERIOR */
+  .breadcrumbs-nav { 
+    font-size: 12px; font-weight: bold; background: #e8f4fd; color: #1a2a6c; 
+    padding: 6px 14px; border-radius: 20px; width: max-content; 
+    margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; 
+  }
+
+  /* GRAELLA UNIVERSAL PROTECTORA DE FOTOS */
+  .gallery-grid { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); 
+    gap: 20px; width: 100%; margin-top: 20px; 
+  }
+
+  .visual-card { 
+    background: var(--glass); border-radius: 20px; padding: 20px; 
+    box-shadow: 0 10px 25px rgba(0,0,0,0.05); text-align: center; 
+    border: 1px solid var(--border); box-sizing: border-box;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .visual-card img {
+    max-width: 100%; max-height: 280px; 
+    width: auto; height: auto; margin: 0 auto 15px auto;
+    object-fit: contain; border-radius: 8px;
+  }
+  .visual-card p { margin: 0; font-size: 14px; color: #57606f; line-height: 1.4; }
+
+  /* CONTENIDORS DE TEST INTERACTIU */
+  .quiz-box-card { background: white; border-radius: 20px; padding: 35px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); border: 1px solid var(--border); }
+  .quiz-progres-badge { display: inline-block; background: var(--accent); color: white; padding: 4px 12px; font-size: 11px; font-weight: bold; border-radius: 30px; margin-bottom: 15px; }
+  .quiz-container { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; max-width: 600px; }
+  .quiz-option {
+    padding: 18px 25px; background: white; border: 2px solid var(--border);
+    border-radius: 15px; cursor: pointer; font-size: 16px; transition: all 0.2s;
+    text-align: left; color: var(--text); font-weight: 500;
+  }
+  .quiz-option:hover { border-color: var(--accent); background: #f0f7ff; transform: translateX(5px); }
+
+  .nav-menu { position: fixed; display: flex; gap: 12px; z-index: 1000; flex-direction: column; right: 25px; top: 50%; transform: translateY(-50%); }
+  .btn-nav { width: 55px; height: 55px; border-radius: 15px; background: white; box-shadow: 0 5px 15px rgba(0,0,0,0.15); display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--primary); border: none; cursor: pointer; font-size: 18px; transition: all 0.2s; }
+  .btn-nav:hover { transform: scale(1.1); background: #fff; }
+  .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* COMPONENTS MODALS DE L'ADMINISTRADOR */
+  .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+  .modal-content.large-panel { width: 95%; max-width: 900px; height: 85vh; display: flex; flex-direction: column; background: white; padding: 25px; border-radius: 16px; box-shadow: 0 15px 40px rgba(0,0,0,0.4); box-sizing: border-box; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f2f6; padding-bottom: 10px; }
+  .close-x { background: none; border: none; font-size: 22px; cursor: pointer; color: #a4b0be; }
+  .close-x:hover { color: #ff4757; }
+  
+  .panel-tabs { display: flex; gap: 10px; margin: 15px 0; border-bottom: 1px solid #ced6e0; }
+  .tab-btn { padding: 10px 15px; background: #f1f2f6; border: 1px solid #ced6e0; border-bottom: none; border-top-left-radius: 8px; border-top-right-radius: 8px; cursor: pointer; font-weight: 600; color: #57606f; }
+  .tab-btn.active { background: white; color: var(--primary); border-bottom: 2px solid white; margin-bottom: -1px; padding-bottom: 11px; }
+  .tab-body-content { flex: 1; overflow-y: auto; padding-right: 5px; }
+
+  .row-diapositiva-gestor { display: flex; align-items: center; justify-content: space-between; background: #fafafa; border: 1px solid var(--border); border-radius: 10px; padding: 12px 20px; margin-bottom: 10px; }
+  .row-diapositiva-gestor:hover { background: #f1f7ff; }
+  .info-pila { display: flex; flex-direction: column; gap: 4px; }
+  .badge-tipo { display: inline-block; padding: 2px 6px; font-size: 11px; font-weight: bold; border-radius: 4px; width: max-content; text-transform: uppercase; }
+  .badge-tipo.teoria { background: #eccc68; color: #fff; }
+  .badge-tipo.quiz { background: #70a1ff; color: #fff; }
+  .titol-pila { font-weight: 600; font-size: 15px; color: var(--text); }
+  
+  .accions-pila { display: flex; gap: 6px; align-items: center; }
+  .btn-pila-nav { border: 1px solid #ced6e0; background: white; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
+  .btn-pila-nav:hover { background: #e4e7eb; }
+  .btn-pila-del { border: none; background: #ff4757; color: white; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: bold; font-size: 13px; }
+
+  .modal-content label { display: block; font-weight: 600; margin-top: 12px; margin-bottom: 4px; font-size: 13px; color: #57606f; }
+  .modal-content input[type="text"], .modal-content select, .modal-content textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; font-size: 14px; color: var(--text); }
+  
+  .editor-images-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; background: var(--bg-main); padding: 12px; border-radius: 10px; }
+  .image-input-group { background: white; padding: 8px; border-radius: 6px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+  .image-input-group span { font-weight: bold; color: var(--accent); font-size: 11px; }
+  .image-input-group input { padding: 6px !important; font-size: 12px !important; border: 1px solid var(--border); border-radius: 4px; }
+
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .btn-action { padding: 12px 24px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
+  .btn-save { background: #2ed573; color: white; }
+  
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
