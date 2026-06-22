@@ -32,16 +32,33 @@ function renderMòdulTeoria(d, headerJerarquia) {
 
 function recollirCampsTeoriaEditor(objecteDiapositiva) {
   const llistaNetaImatges = [];
+  
   for (let i = 1; i <= 6; i++) {
-    const idVal = document.getElementById(`img-id-${i}`).value.trim();
-    const peuVal = document.getElementById(`img-peu-${i}`).value.trim();
-    if (idVal !== "") {
-      llistaNetaImatges.push({ "id": idVal, "peu": peuVal });
+    const inputId = document.getElementById(`img-id-${i}`);
+    const inputPeu = document.getElementById(`img-peu-${i}`);
+    
+    // Només llegim el valor si l'element realment existeix a l'HTML
+    if (inputId && inputPeu) {
+      const idVal = inputId.value.trim();
+      const peuVal = inputPeu.value.trim();
+      
+      if (idVal !== "") {
+        llistaNetaImatges.push({ "id": idVal, "peu": peuVal });
+      }
+    } else {
+      console.warn(`L'element img-id-${i} o img-peu-${i} no s'ha trobat al DOM.`);
     }
   }
-  objecteDiapositiva.text = document.getElementById('edit-text').value;
-  objecteDiapositiva.disseny = document.getElementById('edit-disseny').value;
+
+  // CORRECCIÓ DE SEGURETAT: Evita fallar si els camps de text o disseny no estan definits al formulari
+  const inputText = document.getElementById('edit-text');
+  const inputDisseny = document.getElementById('edit-disseny');
+
+  objecteDiapositiva.text = inputText ? inputText.value : "";
+  // Si no tens el desplegable de disseny a l'HTML, per defecte li assignarà una cadena buida sense llançar cap error
+  objecteDiapositiva.disseny = inputDisseny ? inputDisseny.value : "";
   objecteDiapositiva.imatges = llistaNetaImatges;
+
   return objecteDiapositiva;
 }
 </script>

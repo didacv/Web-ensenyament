@@ -1,3 +1,6 @@
+/**
+ * Desa el contingut del curs i l'arbre de temes al fitxer Dades.html de Google Drive.
+ */
 function desarCursAutomaticament(nouCursArray, nouArbreTemes) {
   try {
     var llistaArxius = DriveApp.getFilesByName("Dades.html");
@@ -24,7 +27,12 @@ function desarCursAutomaticament(nouCursArray, nouArbreTemes) {
   } catch (error) {
     return { status: "error", message: error.toString() };
   }
-}function doGet() {
+}
+
+/**
+ * Carrega la interfície d'usuari a partir de l'arxiu Index.html.
+ */
+function doGet() {
   return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle('Tecnologia 3er ESO')
@@ -32,39 +40,13 @@ function desarCursAutomaticament(nouCursArray, nouArbreTemes) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-// Funció per incloure fitxers HTML dins d'altres fitxers HTML
+/**
+ * Permet incloure subfitxers HTML (.html) de tipus estils o JavaScript dins del document principal.
+ */
 function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
-/**
- * Desa de forma automàtica el nou array de curs a Dades.html
- * Rep cadenes de text JSON (Strings) per evitar incompatibilitats de tipus
- */
-
-function desarCursAutomaticament(cursJsonText, arbreJsonText) {
-  try {
-    // 1. Busquem o identifiquem el fitxer Dades.html al Drive de l'usuari/projecte
-    // (Aquesta és la lògica que llegeix el teu fitxer actual de dades)
-    
-    // 2. Reconstruïm el contingut del fitxer amb el nou text JSON que ve de la SPA
-    var nouContingut = "<script>\n" +
-                       "/**\n" +
-                       " * REPOSITORI DE CONTINGUTS DE LA UNITAT\n" +
-                       " * Generat automàticament des del Gestor Interactiu.\n" +
-                       "*/ \n" +
-                       "window.arbreTemes = " + arbreJsonText + ";\n\n" +
-                       "window.curs = " + cursJsonText + ";\n" +
-                       "</script>";
-    
-    // 3. Suposant que utilitzes l'ID del fitxer o el reescrius directament:
-    // fitxerDades.setContent(nouContingut);
-    
-    return "✅ Èxit: El fitxer Dades.html s'ha actualitzat correctament al Drive.";
-  } catch (error) {
-    throw new Error("Error en desar al Drive: " + error.toString());
-  }
-}
 /**
  * Registra les notes dels estudiants a Google Sheets
  */
@@ -88,7 +70,7 @@ function registrarNotesEstudiant(dadesNotes) {
     
     sheet.appendRow([
       new Date(),
-      Session.getActiveUser().getEmail() || "Alumne Anònim",
+      Session.getActiveUser().getEmail() || "Alumne Local",
       dadesNotes.titolQuiz,
       dadesNotes.totals,
       dadesNotes.intents,
@@ -96,8 +78,71 @@ function registrarNotesEstudiant(dadesNotes) {
       detectatAtzar
     ]);
     
-    return { status: "success" };
-  } catch (e) {
-    return { status: "error", message: e.toString() };
+    return "✅ Notes guardades";
+  } catch(e) {
+    return "❌ Error en desar nota: " + e.toString();
+  }
+}
+
+/**
+ * 🌟 NOVA FUNCIÓ: Rep les imatges locals des de l'interfície web,
+ * les guarda a l'arrel del teu Google Drive i en retorna l'ID.
+ */
+function pujarImatgeADrive(base64Data, nomFitxer, mimeType) {
+  try {
+    // Convertim la cadena Base64 que envia el navegador en un xip de dades reals (Blob)
+    var bytes = Utilities.base64Decode(base64Data);
+    var blob = Utilities.newBlob(bytes, mimeType, nomFitxer);
+    
+    // Creem el fitxer directament al teu espai de Google Drive
+    var fitxer = DriveApp.createFile(blob);
+    
+    // Retornem l'ID del fitxer creat perquè la interfície s'actualitzi automàticament
+    return {
+      success: true,
+      id: fitxer.getId()
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.toString()
+    };
+  }
+}
+
+/**
+ * Rep un fitxer d'imatge en codificació Base64 des de la web de l'editor, 
+ * el desa en una carpeta central de Drive i retorna l'ID d'accés lliure.
+ */
+function pujarImatgeADrive(base64Data, nomFitxer) {
+  try {
+    // 1. Gestionar o crear una carpeta unificada a la teva unitat de Drive
+    const NOM_CARPETA_SISTEMA = "App_Interactiva_Imatges";
+    let llistaCarpetes = DriveApp.getFoldersByName(NOM_CARPETA_SISTEMA);
+    let carpetaDesti;
+    
+    if (llistaCarpetes.hasNext()) {
+      carpetaDesti = llistaCarpetes.next();
+    } else {
+      carpetaDesti = DriveApp.createFolder(NOM_CARPETA_SISTEMA);
+    }
+    
+    // 2. Netejar i decodificar els fragments del format Base64
+    const blocsCodi = base64Data.split(',');
+    const metadataMime = blocsCodi[0].match(/:(.*?);/)[1]; // Extreu el tipus de fitxer real (png, jpg, etc.)
+    const decodificacioBytes = Utilities.base64Decode(blocsCodi[1]);
+    
+    // 3. Generar el Blob binari real d'imatge a partir del text decodificat
+    const fitxerBlob = Utilities.newBlob(decodificacioBytes, metadataMime, nomFitxer);
+    const fitxerCreat = carpetaDesti.createFile(fitxerBlob);
+    
+    // 4. GARANTIA D'ACCÉS: Concedir permisos de lectura lliure amb enllaç per evitar que els alumnes vegin imatges trencades
+    fitxerCreat.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    
+    // 5. Retornar l'ID net per desar automàticament a Dades.html
+    return fitxerCreat.getId();
+    
+  } catch (error) {
+    throw new Error("Error en la pujada al servidor de Google Drive: " + error.toString());
   }
 }

@@ -26,7 +26,7 @@ function render() {
     headerJerarquia = `<div class="breadcrumbs-nav">${d.tema} ${d.subtema ? `➔ <i>${d.subtema}</i>` : ''}</div>`;
   }
 
-  // Bifurcació de renderització segons tipus cap als mòduls corresponents
+  // Bifurcació de renderització segons tipus de mòdul
   if (d.tipo === "teoria") {
     container.innerHTML = renderMòdulTeoria(d, headerJerarquia);
   } else if (d.tipo === "quiz") {
@@ -34,24 +34,192 @@ function render() {
   }
 }
 
-function navegar(pas) {
-  if (indexActual + pas >= 0 && indexActual + pas < curs.length) {
-    indexActual += pas;
+function navegar(direccio) {
+  const nouIndex = indexActual + direccio;
+  if (nouIndex >= 0 && nouIndex < curs.length) {
+    indexActual = nouIndex;
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 
-function irInicio() { indexActual = 0; render(); }
-
-function obrirPanellControl() {
-  document.getElementById('editor-modal').style.display = "flex";
-  canviarSubTab('llista');
+function irInicio() {
+  indexActual = 0;
+  render();
 }
 
-function tancarEditor() { document.getElementById('editor-modal').style.display = "none"; }
+/**
+ * CONTROL DE PANELLS MODALS (GESTOR)
+ */
+function obrirPanellControl() {
+  document.getElementById('gestor-modal').style.display = "block";
+  canviarPestanyaGestor('llista');
+}
 
-function canviarSubTab(pestanya) {
+function tancarPanellControl() {
+  document.getElementById('gestor-modal').style.display = "none";
+  render();
+}
+
+/**
+ * FORMULARI: PREPARAR PER A CREAR UNA NOVA PANTALLA DES DE ZERO
+ */
+function prepararCreacioNovaPantalla() {
+  indexEdicioGlobal = -1;
+  document.getElementById('formulari-titol-accio').innerText = "Afegir Nova Pantalla a la Unitat";
+  
+  // Reseteig de camps estàndard
+  document.getElementById('edit-tipo').value = "teoria";
+  document.getElementById('edit-titol').value = "";
+  document.getElementById('edit-text').value = "";
+  document.getElementById('edit-preguntes-json').value = "[\n  {\n    \"pregunta\": \"Exemple de pregunta?\",\n    \"opcions\": [\"Opció A\", \"Opció B\", \"Opció C\"],\n    \"correcta\": 0\n  }\n]";
+  document.getElementById('edit-chk-reiniciar').checked = true;
+  document.getElementById('edit-chk-aleatori').checked = true;
+  
+  // 🌟 MODIFICACIÓ: Reseteig complet dels slots de fitxers locals i d'estats visuals
+  for (let i = 1; i <= 6; i++) {
+    if (document.getElementById(`img-id-${i}`)) {
+      document.getElementById(`img-id-${i}`).value = "";
+    }
+    if (document.getElementById(`status-file-${i}`)) {
+      document.getElementById(`status-file-${i}`).innerText = "Sense fitxer";
+      document.getElementById(`status-file-${i}`).style.color = "#7f8c8d";
+    }
+    if (document.getElementById(`file-picker-${i}`)) {
+      document.getElementById(`file-picker-${i}`).value = "";
+    }
+    if (document.getElementById(`img-peu-${i}`)) {
+      document.getElementById(`img-peu-${i}`).value = "";
+    }
+  }
+
+  if (typeof inicialitzarDesplegablesTemes === "function") {
+    inicialitzarDesplegablesTemes();
+  }
+  
+  alternarCampsFormulari();
+  canviarPestanyaGestor('formulari');
+}
+
+/**
+ * FORMULARI: CARREGAR DADES D'UNA PANTALLA EXISTENT PER EDITAR
+ */
+function obrirFormulariEdicio(index) {
+  if (index < 0 || index >= curs.length) return;
+  
+  indexEdicioGlobal = index;
+  const d = curs[index];
+  
+  document.getElementById('formulari-titol-accio').innerText = `Edició de la Pantalla #${index + 1}`;
+  
+  // Carrega de dades bássiques
+  document.getElementById('edit-tipo').value = d.tipo || "teoria";
+  document.getElementById('edit-titol').value = d.titol || "";
+  
+  if (d.tipo === "teoria") {
+    document.getElementById('edit-text').value = d.text || "";
+    if (document.getElementById('edit-disseny')) {
+      document.getElementById('edit-disseny').value = d.disseny || "images-row";
+    }
+    
+    // 🌟 MODIFICACIÓ: Reseteig inicial de tots els slots abans de carregar els existents
+    for (let i = 1; i <= 6; i++) {
+      if (document.getElementById(`img-id-${i}`)) document.getElementById(`img-id-${i}`).value = "";
+      if (document.getElementById(`status-file-${i}`)) {
+        document.getElementById(`status-file-${i}`).innerText = "Sense fitxer";
+        document.getElementById(`status-file-${i}`).style.color = "#7f8c8d";
+      }
+      if (document.getElementById(`file-picker-${i}`)) document.getElementById(`file-picker-${i}`).value = "";
+      if (document.getElementById(`img-peu-${i}`)) document.getElementById(`img-peu-${i}`).value = "";
+    }
+    
+    // Carreguem les imatges que ja estan definides a la base de dades i actualitzem el seu estat visual
+    if (d.imatges && Array.isArray(d.imatges)) {
+      d.imatges.forEach((img, i) => {
+        const slot = i + 1;
+        if (document.getElementById(`img-id-${slot}`)) {
+          document.getElementById(`img-id-${slot}`).value = img.id || "";
+        }
+        if (document.getElementById(`status-file-${slot}`) && img.id) {
+          document.getElementById(`status-file-${slot}`).innerText = "☁️ Imatge al Drive";
+          document.getElementById(`status-file-${slot}`).style.color = "#2ed573";
+        }
+        if (document.getElementById(`img-peu-${slot}`)) {
+          document.getElementById(`img-peu-${slot}`).value = img.peu || "";
+        }
+      });
+    }
+  } else if (d.tipo === "quiz") {
+    const backupJson = d.preguntes ? JSON.stringify(d.preguntes, null, 2) : "[]";
+    document.getElementById('edit-preguntes-json').value = backupJson;
+    
+    const conf = d.configuracio || {};
+    document.getElementById('edit-chk-reiniciar').checked = conf.reiniciar_si_falla !== false;
+    document.getElementById('edit-chk-aleatori').checked = conf.aleatori === true;
+  }
+  
+  if (typeof inicialitzarDesplegablesTemes === "function") {
+    inicialitzarDesplegablesTemes(d.tema, d.subtema);
+  }
+  
+  alternarCampsFormulari();
+  canviarPestanyaGestor('formulari');
+}
+
+/**
+ * LOGICA DE PINTAT DE LA LLISTA D'ORDRE CRONOLÒGIC
+ */
+function pintarLlistatInteractiu() {
+  const contenidor = document.getElementById('llistat-interactiu-contenidor');
+  if (!contenidor) return;
+  
+  if (!curs || curs.length === 0) {
+    contenidor.innerHTML = "<p style='text-align:center; padding:20px; color:#95a5a6;'>No hi ha pantalles en aquesta unitat didàctica. Comença creant-ne una!</p>";
+    return;
+  }
+  
+  contenidor.innerHTML = "";
+  
+  curs.forEach((item, idx) => {
+    const fila = document.createElement('div');
+    fila.className = "pila-item-row";
+    fila.style.cssText = "display:flex; justify-content:space-between; align-items:center; background:#fdfdfd; border:1px solid #e6e9ed; padding:10px 15px; border-radius:8px; gap:10px;";
+    
+    // Identificadors visuals de tipus de mòdul
+    const badgeTipus = item.tipo === "quiz" 
+      ? "<span style='background:#fff2cc; color:#d6a300; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:bold;'>QUIZ</span>"
+      : "<span style='background:#e3faf2; color:#0ca678; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:bold;'>TEORIA</span>";
+      
+    const textTitolLlimpi = item.titol ? item.titol : "Sense títol definit";
+    const subinfoJerarquia = `<span style='color:#7f8c8d; font-size:11px;'>[${item.tema || 'General'}]</span>`;
+    
+    fila.innerHTML = `
+      <div style="display:flex; align-items:center; gap:10px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">
+        <b style="color:var(--primary); font-size:14px;">#${idx + 1}</b>
+        ${badgeTipus}
+        <span style="font-weight:500; font-size:13px; color:var(--text); cursor:pointer;" onclick="tancarPanellControlDirecteA(${idx})">${textTitolLlimpi}</span>
+        ${subinfoJerarquia}
+      </div>
+      <div style="display:flex; gap:4px; shrink:0;">
+        <button class="btn-pila-nav" onclick="moureDiapositiva(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} style="padding:4px 8px; font-size:12px;">▲</button>
+        <button class="btn-pila-nav" onclick="moureDiapositiva(${idx}, 1)" ${idx === curs.length - 1 ? 'disabled' : ''} style="padding:4px 8px; font-size:12px;">▼</button>
+        <button class="btn-pila-nav" onclick="copiarDiapositiva(${idx})" style="padding:4px 8px; font-size:12px; background:#e3faf2; color:#0ca678;">📋 Clonar</button>
+        <button class="btn-pila-nav" onclick="obrirFormulariEdicio(${idx})" style="padding:4px 8px; font-size:12px; background:#e8f4fd; color:var(--accent);">✏️ Editar</button>
+        <button class="btn-pila-del" onclick="eliminarDiapositivaCurs(${idx})">🗑️</button>
+      </div>
+    `;
+    contenidor.appendChild(fila);
+  });
+}
+
+function tancarPanellControlDirecteA(index) {
+  indexActual = index;
+  tancarPanellControl();
+}
+
+/**
+ * COMANES ADJUNTES DE PESTANYES I INTERFÍCIE
+ */
+function canviarPestanyaGestor(pestanya) {
   document.getElementById('tab-llista').classList.remove('active');
   document.getElementById('tab-formulari').classList.remove('active');
   document.getElementById('vista-llista-pantalles').style.display = "none";
@@ -79,16 +247,12 @@ function sincronitzarAmbDrive() {
   
   google.script.run
     .withSuccessHandler(function() {
-      if(document.getElementById('editor-modal').style.display !== "none") {
-        canviarSubTab('llista');
-      }
-      render();
+      pintarLlistatInteractiu();
+    })
+    .withFailureHandler(function(err) {
+      alert("❌ Error crític en sincronitzar base de dades: " + err);
+      pintarLlistatInteractiu();
     })
     .desarCursAutomaticament(curs, arbreTemes);
 }
-
-window.onload = function() {
-  inicialitzarDesplegablesTemes("", "");
-  render();
-};
 </script>

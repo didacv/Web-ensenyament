@@ -10,7 +10,7 @@
   <header class="top-bar">
     <div class="subject">Tecnologia · 3er ESO</div>
     <div>
-      <button onclick="obrirPanellControl()" style="background:#1a2a6c; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:600; margin-right:10px;">⚙️ Gestor de la Unitat</button>
+      <button onclick="obrirPanellControl()()" style="background:#1a2a6c; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:600; margin-right:10px;">⚙️ Gestor de la Unitat</button>
       <a class="logout" onclick="location.reload()">Reiniciar unitat</a>
     </div>
   </header>
@@ -24,26 +24,33 @@
     <button onclick="irInicio()" class="btn-nav" style="background:#03a9f4; color:white;">🏠</button>
   </nav>
 
-  <div id="editor-modal" class="modal-overlay" style="display:none;">
-    <div class="modal-content large-panel">
-      <div class="modal-header">
-        <h2>⚙️ Gestor Interactiu i Jeràrquic de la Unitat</h2>
-        <button onclick="tancarEditor()" class="close-x">✕</button>
-      </div>
+  <div id="gestor-modal" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:2000; overflow-y:auto; padding:20px 0;">
+    <div class="modal-content" style="background:white; max-width:900px; margin:20px auto; padding:30px; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.3); position:relative;">
       
-      <div class="panel-tabs">
-        <button id="tab-llista" class="tab-btn active" onclick="canviarSubTab('llista')">👁️ Estructura i Jerarquia</button>
-        <button id="tab-formulari" class="tab-btn" onclick="netejarFormulariPerNou(); canviarSubTab('formulari');">➕ Nova Pantalla</button>
+      <span onclick="tancarPanellControl()" style="position:absolute; top:15px; right:20px; font-size:24px; cursor:pointer; color:#95a5a6;">&times;</span>
+      
+      <h2 style="margin-top:0; color:var(--primary); display:flex; align-items:center; gap:10px;">
+        ⚙️ Gestor Avançat de la Unitat Didàctica
+      </h2>
+
+      <div style="display:flex; gap:5px; margin-bottom:20px; border-bottom:2px solid var(--border); padding-bottom:5px;">
+        <button id="tab-llista" onclick="canviarPestanyaGestor('llista')" style="padding:10px 20px; border:none; background:none; font-weight:bold; cursor:pointer; color:#7f8c8d;" class="active">📋 Llista de Pantalles</button>
+        <button id="tab-formulari" onclick="canviarPestanyaGestor('formulari')" style="padding:10px 20px; border:none; background:none; font-weight:bold; cursor:pointer; color:#7f8c8d;">📝 Editor de Contingut</button>
       </div>
 
-      <div id="vista-llista-pantalles" class="tab-body-content">
-        <div id="llistat-interactiu-contenidor"></div>
+      <div id="vista-llista-pantalles">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+          <h4 style="margin:0; color:var(--text);">Ordre cronològic de la unitat:</h4>
+          <button onclick="prepararCreacioNovaPantalla()" style="background:#2ed573; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:600;">➕ Afegir Nova Pantalla</button>
+        </div>
+        <div id="llistat-interactiu-contenidor" style="display:flex; flex-direction:column; gap:8px; max-height:450px; overflow-y:auto; padding-right:5px;"></div>
       </div>
 
-      <div id="vista-formulari-pantalla" class="tab-body-content" style="display:none;">
-        <h3 id="titol-accio-formulari" style="color:var(--accent); margin-top:0;">➕ Afegir Nova Pantalla</h3>
+      <div id="vista-formulari-pantalla" style="display:none;">
+        <h3 id="formulari-titol-accio" style="margin-top:0; color:var(--accent);">Nova Pantalla</h3>
         
-        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px solid var(--border);">
+        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:15px; background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px solid var(--border); margin-bottom:15px;">
+          
           <div>
             <label style="margin-top:0;">Tipus de Mòdul:</label>
             <select id="edit-tipo" onchange="alternarCampsFormulari()">
@@ -51,39 +58,51 @@
               <option value="quiz">Quiz (Banc Avançat)</option>
             </select>
           </div>
+
           <div>
-            <label style="margin-top:0;">Tema Principal:</label>
+            <label style="margin-top:0;">Disseny de la pàgina:</label>
+            <select id="edit-disseny">
+              <option value="images-row">Fila estàndard (Imatges en línia)</option>
+              <option value="quadricula-4">Quadrícula (Fins a 4 imatges)</option>
+              <option value="columna-unica">Columna única (Una davall de l'altra)</option>
+            </select>
+          </div>
+
+          <div>
+            <label style="margin-top:5px;">Tema Principal:</label>
             <div style="display:flex; gap:3px;">
               <select id="edit-tema-select" onchange="actualitzarDesplegableSubtemes()"></select>
               <button type="button" onclick="crearNouTemaGeneric()" style="background:var(--primary); color:white; border:none; padding:0 8px; border-radius:4px; cursor:pointer; font-weight:bold;">+</button>
               <button type="button" onclick="eliminarTemaActual()" style="background:#ff4757; color:white; border:none; padding:0 8px; border-radius:4px; cursor:pointer;" title="Eliminar tema seleccionat">🗑️</button>
             </div>
           </div>
+
           <div>
-            <label style="margin-top:0;">Subtema:</label>
+            <label style="margin-top:5px;">Subtema:</label>
             <div style="display:flex; gap:3px;">
               <select id="edit-subtema-select"></select>
               <button type="button" onclick="crearNouSubtemaGeneric()" style="background:var(--accent); color:white; border:none; padding:0 8px; border-radius:4px; cursor:pointer; font-weight:bold;">+</button>
               <button type="button" onclick="eliminarSubtemaActual()" style="background:#ff4757; color:white; border:none; padding:0 8px; border-radius:4px; cursor:pointer;" title="Eliminar subtema seleccionat">🗑️</button>
             </div>
           </div>
+
         </div>
 
-        <label style="margin-top:15px;">Títol de la Diapositiva:</label>
-        <input type="text" id="edit-titol" placeholder="Títol superior de la pantalla">
+        <label>Títol de la Pantalla:</label>
+        <input type="text" id="edit-titol" placeholder="Ex: 1. Què és una estructura?">
 
-        <div id="camps-teoria-grup">
-          <label>Text Explicatiu (Suporta &lt;br&gt;):</label>
-          <textarea id="edit-text" rows="4"></textarea>
+        <div id="camps-teoria-grup" style="margin-top:12px;">
+          <label>Cos del Text (Admet HTML bàsic):</label>
+          <textarea id="edit-text" rows="5" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); box-sizing:border-box; font-family:inherit;" placeholder="Escriu el contingut de la lliçó..."></textarea>
           
-          <label>Galeria de Fotos Automatitzada (Fins a 6 Slots d'Imatges):</label>
+          <label style="margin-top:15px; margin-bottom:5px;">Banc d'Imatges de Suport (Màxim 6 slots, deixa buit l'ID si no s'usa):</label>
           <div class="editor-images-grid">
-            <div class="image-input-group"><span>IMATGE 1</span><input type="text" id="img-id-1" placeholder="ID Drive"><input type="text" id="img-peu-1" placeholder="Peu foto"></div>
-            <div class="image-input-group"><span>IMATGE 2</span><input type="text" id="img-id-2" placeholder="ID Drive"><input type="text" id="img-peu-2" placeholder="Peu foto"></div>
-            <div class="image-input-group"><span>IMATGE 3</span><input type="text" id="img-id-3" placeholder="ID Drive"><input type="text" id="img-peu-3" placeholder="Peu foto"></div>
-            <div class="image-input-group"><span>IMATGE 4</span><input type="text" id="img-id-4" placeholder="ID Drive"><input type="text" id="img-peu-4" placeholder="Peu foto"></div>
-            <div class="image-input-group"><span>IMATGE 5</span><input type="text" id="img-id-5" placeholder="ID Drive"><input type="text" id="img-peu-5" placeholder="Peu foto"></div>
-            <div class="image-input-group"><span>IMATGE 6</span><input type="text" id="img-id-6" placeholder="ID Drive"><input type="text" id="img-peu-6" placeholder="Peu foto"></div>
+            <div class="image-input-group"><span>Imatge 1</span><input type="text" id="img-id-1" placeholder="ID Drive"><input type="text" id="img-peu-1" placeholder="Peu foto"></div>
+            <div class="image-input-group"><span>Imatge 2</span><input type="text" id="img-id-2" placeholder="ID Drive"><input type="text" id="img-peu-2" placeholder="Peu foto"></div>
+            <div class="image-input-group"><span>Imatge 3</span><input type="text" id="img-id-3" placeholder="ID Drive"><input type="text" id="img-peu-3" placeholder="Peu foto"></div>
+            <div class="image-input-group"><span>Imatge 4</span><input type="text" id="img-id-4" placeholder="ID Drive"><input type="text" id="img-peu-4" placeholder="Peu foto"></div>
+            <div class="image-input-group"><span>Imatge 5</span><input type="text" id="img-id-5" placeholder="ID Drive"><input type="text" id="img-peu-5" placeholder="Peu foto"></div>
+            <div class="image-input-group"><span>Imatge 6</span><input type="text" id="img-id-6" placeholder="ID Drive"><input type="text" id="img-peu-6" placeholder="Peu foto"></div>
           </div>
         </div>
 
@@ -95,13 +114,15 @@
           </div>
 
           <label>Banc de Preguntes de la Secció (Format llista JSON neta):</label>
-          <textarea id="edit-preguntes-json" rows="8" style="font-family:monospace; font-size:12px; background:#2c3e50; color:#2ed573; padding:10px; border-radius:6px;"></textarea>
+          <textarea id="edit-preguntes-json" rows="8" style="font-family:monospace; font-size:12px; background:#2c3e50; color:#2ed573; padding:10px; border-radius:6px; width:100%; box-sizing:border-box;"></textarea>
         </div>
 
-        <div class="modal-actions" style="margin-top:20px;">
-          <button onclick="guardarPantallaAutomatica()" class="btn-action btn-save">💾 Desar i Sincronitzar Unitat</button>
+        <div class="modal-actions" style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
+          <button onclick="canviarPestanyaGestor('llista')" class="btn-action" style="background:#95a5a6; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer; font-weight:600;">Enrere</button>
+          <button onclick="guardarPantallaAutomatica()" class="btn-action btn-save" style="background:#1a2a6c; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer; font-weight:600;">💾 Desar i Sincronitzar</button>
         </div>
       </div>
+
     </div>
   </div>
 
@@ -111,5 +132,11 @@
   <?!= include('JS_Quiz'); ?>
   <?!= include('JS_GestorTemes'); ?>
 
+  <script>
+    // Inicialització en carregar la pàgina
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
 </body>
-</html>
+</html
